@@ -1,0 +1,53 @@
+Increase Windows VirtualBox .vdi disk for VMBitrix (Bitrix/Bitrix24) 
+1. Launching VirtualBox (VBOX) in Windows
+2. Import the downloaded VMBitrix for VBOX - import the .ova file
+3. Select the settings of the newly created VM
+	3.1 Go to the network settings, change the NAT to the network bridge (it's better to change the MAC address to your own or just a new one)
+	3.2 Increase the disk up to 200 GB: through the command processor (Win + R, cmd.exe), we execute 
+	    C:\Program Files\Oracle\VirtualBox\VBoxManage modifyhd "C:\Users\ваш profile\VirtualBox VMs\folder of your VM\name of your VM disk.vdi" --resize=200000
+4. The first start of the created VM is the creation of new passwords for the root superuser and for bitrix
+5. Exit to the Bash environment (console, it is useful to familiarize yourself with the disk structure by command 'fdisk -l')
+	5.1 Turn off swap
+		swapoff -a 
+	5.2 Remember the current UUID of the swap partition 
+	
+		Let's see what needs to be returned. 
+		blkid /dev/sda3
+		
+		We'll add it to the bash file.
+		blkid /dev/sda3 > newuuid.sh 
+
+	5.3 Launching the Disk Markup Utility
+		parted 
+	5.4 Print the disk structure by partition
+		print
+		
+		After printing, the utility will ask you if you want to fix the total disk size.,
+		the volume increase should be confirmed
+		
+	5.5 Deleting swap
+		rm 3 
+		print (we looked at the new disk structure again, remembered the real limit of the new volume; I have it at 210 GB)
+	5.6 Increasing the main disk partition (without changing the information recorded on it)
+		resizepart 2 207GB
+	5.7 Create a swap partition again (note: we allocate 2GB to swap from the occupied 207th GB to the end of the disk at 100%, the same numbers can be specified in MB)
+		mkpart linux-swap 207GB 100% 
+	5.8 Exit the utility (ESC)
+6.0 Use the utility to quickly mark up a new location for the main xfs partition
+	xfs_growfs /dev/sda2 use the entire location
+7.0 Formatting the swap partition
+	mkswap /dev/sda3 
+		
+	View the new section UUID
+	blkid /dev/sda3
+		
+8.0 Via the mcedit editor (start - mc, press F4 - take the file for editing via mcedit) edit newuuid.sh
+	swaplabel -U OLD_UUID 
+	
+	Save file - press F2
+
+	Run in the console
+	bash newuuid.sh
+		
+	View the restored UUID
+	blkid /dev/sda3 again
